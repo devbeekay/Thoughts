@@ -1,6 +1,6 @@
 package com.beekay.thoughts.dao
 
-import androidx.lifecycle.LiveData
+import kotlinx.coroutines.flow.Flow
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -11,7 +11,7 @@ import com.beekay.thoughts.model.User
 interface UserDAO {
 
     @Query("SELECT * FROM user")
-    fun getUsers(): LiveData<User>
+    fun getUsers(): Flow<User>
 
     @Query("SELECT * FROM user WHERE uid = :uid")
     suspend fun getUserByUid(uid: String) : User?

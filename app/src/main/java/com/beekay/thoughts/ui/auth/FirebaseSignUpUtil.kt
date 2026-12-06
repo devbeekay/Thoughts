@@ -79,7 +79,7 @@ class FirebaseSignUpUtil(
         }
 
         override fun onCancelled(dataSnapShot: DatabaseError) {
-
+            userStatusListener.onError(dataSnapShot.message)
         }
     }
 }

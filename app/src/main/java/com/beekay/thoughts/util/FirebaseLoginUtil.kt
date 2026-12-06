@@ -2,7 +2,6 @@ package com.beekay.thoughts.util
 
 import com.beekay.thoughts.model.Token
 import com.beekay.thoughts.model.User
-import com.beekay.thoughts.viewmodel.UserViewModel
 import com.google.android.gms.tasks.OnCompleteListener
 import com.google.firebase.auth.AuthResult
 import com.google.firebase.auth.FirebaseAuth
@@ -13,21 +12,12 @@ import com.google.firebase.database.ValueEventListener
 import com.google.firebase.messaging.FirebaseMessaging
 
 class FirebaseLoginUtil(
-    private val userStatusListener: UserStatusListener,
-    private val viewModel: UserViewModel
+    private val userStatusListener: UserStatusListener
 ) {
 
     private val auth = FirebaseAuth.getInstance()
     private val dbRef = FirebaseDatabase.getInstance().reference
     private lateinit var token: Token
-
-    fun isAuthenticated() {
-        auth.currentUser?.let {
-            viewModel.getUserById(it.uid)?.let { vUser ->
-                userStatusListener.onSuccess(vUser)
-            } ?: userStatusListener.onError("User not found. Please re-login")
-        } ?: userStatusListener.onError("User not found. Please re-login")
-    }
 
     fun login(user: String, pass: String) {
         auth.signInWithEmailAndPassword(user, pass)
@@ -57,7 +47,7 @@ class FirebaseLoginUtil(
         }
 
         override fun onCancelled(p0: DatabaseError) {
-
+            userStatusListener.onError(p0.message)
         }
     }
 
@@ -76,7 +66,6 @@ class FirebaseLoginUtil(
         override fun onDataChange(dataSnapshot: DataSnapshot) {
             dataSnapshot.children.singleOrNull()?.let {
                 it.getValue(User::class.java)?.let { vUser ->
-                    viewModel.insertUser(vUser)
                     userStatusListener.onSuccess(vUser)
                 } ?: userStatusListener.onError("Could not decode the user")
             } ?: userStatusListener.onError("Could not find the user")
