@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.beekay.thoughts.db.ThoughtDB
 import com.beekay.thoughts.model.Thought
 import com.beekay.thoughts.util.decryptThought
+import com.beekay.thoughts.util.filterThoughts
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -23,7 +24,7 @@ class ThoughtViewModel(app: Application) : AndroidViewModel(app) {
     val thoughts: StateFlow<List<Thought>> = onlyStarred
         .flatMapLatest { if (it) dao.getStarredThoughts() else dao.getAllThoughts() }
         .map { list -> list.map { it.copy(thought = decryptThought(it.thought)) } }
-        .combine(query) { list, q -> if (q.isBlank()) list else list.filter { it.thought.contains(q, ignoreCase = true) } }
+        .combine(query) { list, q -> filterThoughts(list, q) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** [thought].thought must already be encrypted. */

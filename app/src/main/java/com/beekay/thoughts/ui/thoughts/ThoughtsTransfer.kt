@@ -6,6 +6,7 @@ import com.beekay.thoughts.model.Thought
 import com.beekay.thoughts.model.ThoughtDao
 import com.beekay.thoughts.util.ImageStore
 import com.beekay.thoughts.util.encryptThought
+import com.beekay.thoughts.util.swapDateOrder
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.io.File
@@ -15,13 +16,6 @@ import java.util.zip.ZipOutputStream
 
 private const val THOUGHTS_FILE = "thoughts.txt"
 private const val PICTURES_DIR = "pictures/"
-
-/** Swaps `dd-MM-yyyy HH:mm:ss` and `yyyy-MM-dd HH:mm:ss` (the transfer format uses the latter). */
-private fun swapDateOrder(value: String): String {
-    val parts = value.split(" ")
-    if (parts.size < 2) return value
-    return parts[0].split("-").reversed().joinToString("-") + " " + parts[1]
-}
 
 /** Zip import / export. Run on a background dispatcher. */
 object ThoughtsTransfer {

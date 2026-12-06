@@ -19,14 +19,7 @@ import com.beekay.thoughts.ui.theme.DoneGreen
 import com.beekay.thoughts.ui.theme.MissedRed
 import com.beekay.thoughts.viewmodel.ReminderViewModel
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-
-private val reminderFormat = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm")
-
-private fun statusOf(r: Reminder, now: LocalDateTime): String =
-    if (r.status) "Done"
-    else if (now.isBefore(LocalDateTime.parse(r.toBeDoneOn, reminderFormat))) "Pending"
-    else "Missed"
+import com.beekay.thoughts.util.reminderStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,29 +43,32 @@ fun RemindersScreen(vm: ReminderViewModel, onBack: () -> Unit) {
             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            items(reminders, key = { it.id }) { r ->
-                val status = statusOf(r, now)
-                val container = when (status) {
-                    "Done" -> DoneGreen
-                    "Missed" -> MissedRed
-                    else -> MaterialTheme.colorScheme.surface
-                }
-                val content = if (status == "Pending") MaterialTheme.colorScheme.onSurface else Color.White
-                Card(
-                    Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
-                    elevation = CardDefaults.cardElevation(2.dp)
-                ) {
-                    Column(Modifier.padding(10.dp)) {
-                        Text(r.reminderAbout, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text(status, fontSize = 15.sp)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(r.toBeDoneOn, fontSize = 15.sp)
-                            Text(r.createdOn, fontSize = 12.sp)
-                        }
-                    }
+            items(reminders, key = { it.id }) { r -> ReminderCard(r, now) }
+        }
+    }
+}
+
+@Composable
+internal fun ReminderCard(r: Reminder, now: LocalDateTime) {
+        val status = reminderStatus(r, now)
+        val container = when (status) {
+            "Done" -> DoneGreen
+            "Missed" -> MissedRed
+            else -> MaterialTheme.colorScheme.surface
+        }
+        val content = if (status == "Pending") MaterialTheme.colorScheme.onSurface else Color.White
+        Card(
+            Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
+            elevation = CardDefaults.cardElevation(2.dp)
+        ) {
+            Column(Modifier.padding(10.dp)) {
+                Text(r.reminderAbout, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(status, fontSize = 15.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(r.toBeDoneOn, fontSize = 15.sp)
+                    Text(r.createdOn, fontSize = 12.sp)
                 }
             }
         }
-    }
 }
