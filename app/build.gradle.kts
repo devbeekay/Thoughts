@@ -79,6 +79,10 @@ dependencies {
     implementation(libs.androidx.biometric)
     implementation(libs.gson)
 
+    // Offline speech recognition (wake word + dictation)
+    implementation(libs.vosk.android)
+    implementation("net.java.dev.jna:jna:${libs.versions.jna.get()}@aar")
+
     // Firebase
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)

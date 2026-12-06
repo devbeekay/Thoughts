@@ -1,5 +1,6 @@
 package com.beekay.thoughts.ui.screens
 
+import android.Manifest
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -9,7 +10,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,10 +22,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.DisposableEffect
 import coil3.compose.AsyncImage
 import com.beekay.thoughts.model.Thought
 import com.beekay.thoughts.util.ImageStore
 import com.beekay.thoughts.util.encryptThought
+import com.beekay.thoughts.voice.DictationSession
+import com.beekay.thoughts.voice.VoiceModel
 import com.beekay.thoughts.viewmodel.ThoughtViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,12 +54,61 @@ fun AddThoughtScreen(vm: ThoughtViewModel, onDone: () -> Unit) {
         if (uri != null) imageUri = uri
     }
 
+    // Offline dictation (Vosk). `partial` is the live, not-yet-final phrase.
+    var listening by remember { mutableStateOf(false) }
+    var partial by remember { mutableStateOf("") }
+    val session = remember { mutableStateOf<DictationSession?>(null) }
+
+    fun stopDictation() {
+        session.value?.stop()
+        session.value = null
+        listening = false
+        partial = ""
+    }
+
+    fun startDictation() {
+        if (listening) return
+        listening = true
+        scope.launch {
+            try {
+                val model = VoiceModel.get(context)
+                val s = DictationSession(
+                    context, model,
+                    onPartial = { partial = it },
+                    onFinal = { phrase ->
+                        partial = ""
+                        if (phrase.isNotBlank()) {
+                            text = if (text.isBlank()) phrase else text.trimEnd() + " " + phrase
+                        }
+                    },
+                    onError = { msg ->
+                        Toast.makeText(context, "Voice: $msg", Toast.LENGTH_LONG).show()
+                        stopDictation()
+                    }
+                )
+                session.value = s
+                s.start()
+            } catch (e: Exception) {
+                Toast.makeText(context, "Voice unavailable: ${e.message}", Toast.LENGTH_LONG).show()
+                stopDictation()
+            }
+        }
+    }
+
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startDictation()
+        else Toast.makeText(context, "Microphone permission is needed for dictation", Toast.LENGTH_LONG).show()
+    }
+
+    DisposableEffect(Unit) { onDispose { session.value?.stop() } }
+
     fun save() {
         if (text.trim().isEmpty()) {
             Toast.makeText(context, "Thought cannot be empty", Toast.LENGTH_LONG).show()
             return
         }
         if (saving) return
+        if (listening) stopDictation()
         saving = true
         scope.launch {
             val now = LocalDateTime.now().format(dateFormat)
@@ -108,6 +163,24 @@ fun AddThoughtScreen(vm: ThoughtViewModel, onDone: () -> Unit) {
                             Icon(Icons.Filled.AddPhotoAlternate, contentDescription = "Add Photo", tint = MaterialTheme.colorScheme.secondary)
                         }
                     }
+                    IconButton(onClick = {
+                        if (listening) {
+                            stopDictation()
+                        } else if (androidx.core.content.ContextCompat.checkSelfPermission(
+                                context, Manifest.permission.RECORD_AUDIO
+                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        ) {
+                            startDictation()
+                        } else {
+                            micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                        }
+                    }) {
+                        if (listening) {
+                            Icon(Icons.Filled.Stop, contentDescription = "Stop dictation", tint = MaterialTheme.colorScheme.primary)
+                        } else {
+                            Icon(Icons.Filled.Mic, contentDescription = "Dictate", tint = MaterialTheme.colorScheme.secondary)
+                        }
+                    }
                     IconButton(onClick = ::save) {
                         Icon(Icons.Filled.Save, contentDescription = "Save", tint = MaterialTheme.colorScheme.primary)
                     }
@@ -136,6 +209,13 @@ fun AddThoughtScreen(vm: ThoughtViewModel, onDone: () -> Unit) {
                     unfocusedIndicatorColor = Color.Transparent
                 )
             )
+            if (listening) {
+                Text(
+                    text = if (partial.isBlank()) "Listening…" else partial,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                )
+            }
             if (previewModel != null) {
                 Spacer(Modifier.height(12.dp))
                 AsyncImage(

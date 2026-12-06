@@ -1,6 +1,12 @@
 package com.beekay.thoughts
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import com.beekay.thoughts.voice.WakeWordService
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -28,17 +34,36 @@ object Routes {
     const val ADD_REMINDER = "addReminder"
 }
 
+const val ACTION_VOICE_CAPTURE = "com.beekay.thoughts.ACTION_VOICE_CAPTURE"
+
 /** AppCompatActivity (a FragmentActivity) is required by BiometricPrompt. */
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        handleVoiceIntent(intent)
         setContent {
             ThoughtsTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppNav()
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleVoiceIntent(intent)
+    }
+
+    /** Launcher shortcut "Voice capture": start the wake-word service if the mic permission is granted. */
+    private fun handleVoiceIntent(intent: Intent?) {
+        if (intent?.action != ACTION_VOICE_CAPTURE) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            WakeWordService.start(this)
+        } else {
+            Toast.makeText(this, "Grant microphone permission (Thoughts menu > Voice capture) first", Toast.LENGTH_LONG).show()
         }
     }
 }

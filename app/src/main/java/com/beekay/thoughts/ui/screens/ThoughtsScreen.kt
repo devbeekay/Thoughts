@@ -2,6 +2,7 @@ package com.beekay.thoughts.ui.screens
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.Manifest
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -43,6 +44,8 @@ import com.beekay.thoughts.ui.thoughts.ThoughtsTransfer
 import com.beekay.thoughts.util.ImageStore
 import com.beekay.thoughts.util.linkify
 import com.beekay.thoughts.util.rememberBiometricUnlock
+import com.beekay.thoughts.voice.VoiceSettings
+import com.beekay.thoughts.voice.WakeWordService
 import com.beekay.thoughts.viewmodel.ThoughtViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -96,6 +99,58 @@ fun ThoughtsScreen(
                 Toast.makeText(context, "Export failed: ${it.message}", Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    // Voice capture (always-listening wake-word service)
+    val voiceRunning by WakeWordService.running.collectAsStateWithLifecycle()
+    var phraseDialog by remember { mutableStateOf(false) }
+    val voicePermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result[Manifest.permission.RECORD_AUDIO] == true) WakeWordService.start(context)
+        else Toast.makeText(context, "Microphone permission is needed for voice capture", Toast.LENGTH_LONG).show()
+    }
+    fun toggleVoiceCapture() {
+        if (voiceRunning) {
+            WakeWordService.stop(context)
+        } else if (androidx.core.content.ContextCompat.checkSelfPermission(
+                context, Manifest.permission.RECORD_AUDIO
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            WakeWordService.start(context)
+        } else {
+            voicePermissions.launch(
+                arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
+            )
+        }
+    }
+
+    if (phraseDialog) {
+        var phrase by remember { mutableStateOf(VoiceSettings.wakePhrase(context)) }
+        AlertDialog(
+            onDismissRequest = { phraseDialog = false },
+            title = { Text("Wake phrase") },
+            text = {
+                OutlinedTextField(
+                    value = phrase,
+                    onValueChange = { phrase = it },
+                    singleLine = true,
+                    label = { Text("e.g. hey thoughts") }
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = phrase.isNotBlank(),
+                    onClick = {
+                        VoiceSettings.setWakePhrase(context, phrase)
+                        phraseDialog = false
+                        if (voiceRunning) {
+                            WakeWordService.stop(context)
+                            WakeWordService.start(context)
+                        }
+                    }
+                ) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { phraseDialog = false }) { Text("Cancel") } }
+        )
     }
 
     BackHandler(enabled = selected != null) { selectedId = null }
@@ -189,6 +244,14 @@ fun ThoughtsScreen(
                                     DropdownMenuItem(
                                         text = { Text("Reminders") },
                                         onClick = { menuOpen = false; onReminders() }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (voiceRunning) "Stop voice capture" else "Voice capture") },
+                                        onClick = { menuOpen = false; toggleVoiceCapture() }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Wake phrase…") },
+                                        onClick = { menuOpen = false; phraseDialog = true }
                                     )
                                     DropdownMenuItem(
                                         text = { Text("Import Data") },

@@ -71,17 +71,17 @@
 <body>
 <header>
   <h1>Thoughts</h1>
-  <p>A private Android journal. Write text notes (optionally with a photo), star favourites, search them, schedule reminders with notification actions, and import old data. Every thought is encrypted at rest with a hardware-backed key, and the list is hidden behind biometric authentication.</p>
+  <p>A private Android journal. Write text notes (optionally with a photo), star favourites, search them, schedule reminders with notification actions, and import old data. Every thought is encrypted at rest with a hardware-backed key, and the list is hidden behind biometric authentication. Built with Jetpack Compose for Android 16 (API 36).</p>
 </header>
 <main>
 
 <h2>1. Feature overview</h2>
 <div class="grid">
   <div class="box"><h3>Accounts</h3><ul><li>Email + password sign-up / login via Firebase Auth</li><li>Display name stored on profile</li><li>User record and FCM token written to Firebase Realtime DB, user cached in Room</li><li>Auto-skips login if a session already exists</li></ul></div>
-  <div class="box"><h3>Thoughts</h3><ul><li>Create / edit / delete / copy</li><li>Optional photo (one per thought, set on creation only)</li><li>Star toggle &amp; "Starred only" filter</li><li>Search by text (on submit)</li><li>Links auto-detected (web / phone / map)</li></ul></div>
-  <div class="box"><h3>Privacy</h3><ul><li>AES-256/GCM, key in Android Keystore (<code>Thoughts_alias</code>)</li><li>IV + ciphertext stored as <code>iv:data</code> (Base64)</li><li>White cover + BiometricPrompt on every resume; cancel closes the app</li></ul></div>
-  <div class="box"><h3>Reminders</h3><ul><li>Text + date + time (hour, minute, AM/PM)</li><li>Scheduled with WorkManager one-time work</li><li>Notification with "Mark as done" / "Mark as missed"</li><li>List shows Pending / Done / Missed with colour</li></ul></div>
-  <div class="box"><h3>Import / Export</h3><ul><li>Import a ZIP containing <code>thoughts.txt</code> (JSON) and picture files</li><li>Export is scaffolded but not finished (in progress)</li></ul></div>
+  <div class="box"><h3>Thoughts</h3><ul><li>Create / edit / delete / copy</li><li>Optional photo via the system Photo Picker (one per thought, set on creation only)</li><li>Star toggle &amp; "Starred only" filter</li><li>Live search as you type</li><li>Links auto-detected (web / phone / map)</li></ul></div>
+  <div class="box"><h3>Privacy</h3><ul><li>AES-256/GCM, key in Android Keystore (<code>Thoughts_alias</code>)</li><li>IV + ciphertext stored as <code>iv:data</code> (Base64)</li><li>Cover + BiometricPrompt (biometric or device credential) on launch and after the app was in the background; cancel closes the app</li></ul></div>
+  <div class="box"><h3>Reminders</h3><ul><li>Text + Material 3 date picker + 12-hour time picker</li><li>Asks for the notification permission</li><li>Scheduled with WorkManager one-time work</li><li>Notification with "Mark as done" / "Mark as missed"</li><li>List shows Pending / Done / Missed with colour</li></ul></div>
+  <div class="box"><h3>Import / Export</h3><ul><li>Import a ZIP containing <code>thoughts.txt</code> (JSON) and picture files</li><li>Export writes a ZIP (<code>thoughts.txt</code> + <code>pictures/</code>) to a file you choose</li></ul></div>
 </div>
 
 <h2>2. Navigation flow</h2>
@@ -93,16 +93,16 @@
   <span class="ar">|</span><span class="n">Thoughts</span><span class="ar">→ tap card →</span><span class="n">Describe</span>
   <span class="ar">|</span><span class="n">Thoughts</span><span class="ar">→ menu →</span><span class="n">Reminders</span>
 </div>
-<p style="font-size:13px;color:#555">Single <code>MainActivity</code> hosting a Jetpack Navigation graph; start destination is Login (popped off the stack after success).</p>
+<p style="font-size:13px;color:#555">Single <code>MainActivity</code> hosting a Navigation Compose <code>NavHost</code>; start destination is Login (popped off the back stack after success).</p>
 
 <h2>3. Design tokens</h2>
 <div class="box">
   <p><span class="swatch" style="background:#fff"></span>Primary <code>#FFFFFF</code> &nbsp; <span class="swatch" style="background:#D81B60"></span>Accent <code>#D81B60</code> (FAB, error snackbars, button text, input outlines) &nbsp; <span class="swatch" style="background:#3DA159"></span>Done <code>#3DA159</code> &nbsp; <span class="swatch" style="background:#e8416f"></span>Missed <code>#e8416f</code> &nbsp; <span class="swatch" style="background:#8399FF30"></span>Selection tint <code>#308399FF</code> &nbsp; <span class="swatch" style="background:#333333cc"></span>Progress scrim <code>#CC333333</code></p>
-  <p>Theme <code>Theme.Material3.DayNight.NoActionBar</code>, font Roboto SemiBold everywhere. Toolbar title 25sp bold centred. Cards use CardView with 2dp margin.</p>
+  <p>Compose Material 3 theme (light/dark) with accent as primary, font Roboto SemiBold everywhere. Top-bar title 25sp centred. Thought and reminder items are cards.</p>
 </div>
 
 <h2>4. Screens (exact layouts)</h2>
-<p style="color:#555">Mock-ups mirror the XML layouts, strings and drawables in <code>app/src/main/res</code>.</p>
+<p style="color:#555">Mock-ups mirror the Compose screens in <code>app/src/main/java/com/beekay/thoughts/ui/screens</code>.</p>
 
 <div class="screens">
 
@@ -155,7 +155,7 @@
   <div class="card"><div class="tx">Gratitude list – good coffee, quiet morning, finished the sprint.</div><div class="row"><span class="star on">★</span><span>03-12-2026 22:40</span></div></div>
   <div class="fab" style="bottom:16px">＋</div>
 </div></div>
-<div class="cap"><b>Thoughts (home)</b>Centred "Thoughts" title, teal search icon and overflow menu. RecyclerView of cards, newest first: decrypted text (Roboto SemiBold, max 5 lines, web links clickable), optional 240dp image (hidden if none), star toggle bottom-left, created-on timestamp (without seconds) bottom-right. Accent FAB bottom-right. Tap card → Describe; long-press → contextual action bar.</div></div>
+<div class="cap"><b>Thoughts (home)</b>Centred "Thoughts" title, teal search icon and overflow menu. Lazy list of cards, newest first: decrypted text (Roboto SemiBold, max 5 lines, web links clickable), optional 240dp image (hidden if none), star toggle bottom-left, created-on timestamp (without seconds) bottom-right. Accent FAB bottom-right. Tap card → Describe; long-press → contextual top bar.</div></div>
 
 <!-- FAB expanded -->
 <div class="spec"><div class="phone"><div class="scr">
@@ -172,9 +172,9 @@
   <div class="status"><span>9:41</span><span>▮▮▮</span></div>
   <div class="tb"><span class="t">Thoughts</span><span class="ic">🔍 <span style="color:#333">⋮</span></span></div>
   <div class="card"><div class="tx">Idea: weekend trip to the hills…</div><div class="row"><span class="star">☆</span><span>05-12-2026 08:02</span></div></div>
-  <div class="menu"><div>Starred Thoughts</div><div>Reminders</div><div>Import Data</div></div>
+  <div class="menu"><div>Starred Thoughts</div><div>Reminders</div><div>Import Data</div><div>Export Data</div></div>
 </div></div>
-<div class="cap"><b>Overflow menu</b>"Starred Thoughts" (toggles to "All Thoughts" and filters via Room), "Reminders" (opens Reminders list), "Import Data" (system file picker, any file type). The search icon expands an inline SearchView (hint "Search Thoughts") replacing the title; submitting filters by case-insensitive text match, closing restores the full list.</div></div>
+<div class="cap"><b>Overflow menu</b>"Starred Thoughts" (toggles to "All Thoughts" and filters via Room), "Reminders" (opens Reminders list), "Import Data" (system file picker) and "Export Data" (save a ZIP). The search icon turns the title into a text field (hint "Search Thoughts"); the list filters live by case-insensitive text match, closing restores the full list.</div></div>
 
 <!-- Action mode -->
 <div class="spec"><div class="phone"><div class="scr">
@@ -184,7 +184,7 @@
   <div class="card sel"><div class="tx">Idea: weekend trip to the hills, pack the camera and a book.</div><div class="row"><span class="star">☆</span><span>05-12-2026 08:02</span></div></div>
   <div class="card"><div class="tx">Gratitude list – good coffee, quiet morning.</div><div class="row"><span class="star on">★</span><span>03-12-2026 22:40</span></div></div>
 </div></div>
-<div class="cap"><b>Long-press action mode</b>Dark contextual bar over the toolbar with Delete (also removes the image file), Edit (opens Add Thought pre-filled; photo option hidden) and Copy (to clipboard). The selected card gets a translucent blue tint overlay.</div></div>
+<div class="cap"><b>Long-press action mode</b>Dark contextual top bar replacing the title with Delete (also removes the image file), Edit (opens Add Thought pre-filled; photo option hidden) and Copy (to clipboard). The selected card gets a translucent blue tint overlay.</div></div>
 
 <!-- Biometric -->
 <div class="spec"><div class="phone"><div class="scr">
@@ -193,7 +193,7 @@
   <div style="position:absolute;inset:0;background:#0006;z-index:4"></div>
   <div class="sheet"><div style="font-size:42px">☝️</div><div style="font-weight:700;margin:6px 0">Show Thoughts</div><div style="font-size:12px;color:#666">Touch the fingerprint sensor</div><div style="margin-top:16px;color:var(--accent);font-weight:600">Cancel</div></div>
 </div></div>
-<div class="cap"><b>Biometric gate</b>On each resume of the Thoughts screen a white view covers the list and a BiometricPrompt titled "Show Thoughts" with a "Cancel" button appears. Success removes the cover; cancel / negative button / cancelled error finishes the activity.</div></div>
+<div class="cap"><b>Biometric gate</b>On launch and whenever the app returns from the background, the list is covered and a BiometricPrompt titled "Show Thoughts" appears (biometric or device credential). Success removes the cover; cancel or failure finishes the activity. Moving between in-app screens does not re-prompt.</div></div>
 
 <!-- Add Thought -->
 <div class="spec"><div class="phone"><div class="scr">
@@ -234,7 +234,7 @@
   <div style="display:flex;margin:8px"><div class="spn">6 ▾</div><div class="spn">30 ▾</div><div class="spn">PM ▾</div></div>
   <div style="display:flex;justify-content:space-between;margin:8px;color:var(--accent);font-weight:600"><span>CANCEL</span><span>SET</span></div>
 </div></div>
-<div class="cap"><b>Add Reminder</b>Full-screen form: close (✕) + title bar, multi-line "Remind about" input, calendar view, three spinners (hour 0–11, minute 0–59, AM/PM) and Cancel / Set accent-coloured buttons. Snackbars: "Please enter what to remind about", "Time to remind should be in future". Set queues a WorkManager job with the delay and stores the reminder in Room.</div></div>
+<div class="cap"><b>Add Reminder</b>Full-screen form: close (✕) + title bar, multi-line "Remind about" input, Material 3 date picker, 12-hour time picker with AM/PM and Cancel / Set accent-coloured buttons. Snackbars: "Please enter what to remind about", "Time to remind should be in future". The notification permission is requested on open. Set queues a WorkManager job with the delay and stores the reminder in Room.</div></div>
 
 <!-- Notification -->
 <div class="spec"><div class="phone"><div class="scr" style="background:#dfe3e6">
@@ -252,17 +252,15 @@
 <tr><td><code>reminder</code></td><td>id (PK auto), reminder_about, date_when, createdon, tag, status</td><td>tag = WorkManager unique work name (UUID); dates <code>dd-MM-yyyy HH:mm</code></td></tr>
 <tr><td><code>user</code></td><td>uid (PK), name, email_id</td><td>Cached copy of the Firebase user</td></tr>
 </table>
-<p style="font-size:13px;color:#555">Room database version 2, DAOs exposed through LiveData; ViewModels with factories per feature (<code>ThoughtViewModel</code>, <code>ReminderViewModel</code>, <code>UserViewModel</code>).</p>
+<p style="font-size:13px;color:#555">Room database version 2 (schema exported), DAOs exposed as Flow; AndroidViewModels per feature (<code>ThoughtViewModel</code>, <code>ReminderViewModel</code>, <code>AuthViewModel</code>) exposing StateFlow.</p>
 
 <h2>6. Tech stack</h2>
-<div class="box">Kotlin, ViewBinding / DataBinding layouts, Jetpack Navigation, Room 2.4, LiveData + ViewModel + coroutines, WorkManager 2.7, Glide (thumbnails), AndroidX Biometric, Firebase (Auth, Realtime Database, Cloud Messaging), Gson (import), Material 3 components.</div>
+<div class="box">Kotlin 2.2, Jetpack Compose + Material 3, Navigation Compose, Room 2.8 (KSP), ViewModel + StateFlow + coroutines, WorkManager, Coil 3 (images), AndroidX Biometric, Firebase (Auth, Realtime Database, Cloud Messaging), Gson (import/export). Gradle 8.14 Kotlin DSL + version catalog, AGP 8.13; minSdk = targetSdk = compileSdk = 36.</div>
 
 <h2>7. Known gaps</h2>
 <div class="box"><ul>
-<li>Export (<code>exportThoughts()</code>) creates no output yet.</li>
-<li>Search runs only on submit, not while typing.</li>
-<li>Reminder time conversion treats 12-hour values simply (AM always maps to hour 0, PM adds 12 to the spinner index).</li>
 <li>Reminders cannot be edited or deleted from the list.</li>
+<li>A thought's photo cannot be changed after creation.</li>
 </ul></div>
 
 </main>

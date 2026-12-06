@@ -67,3 +67,5 @@ fastlane/Preview.html
 fastlane/screenshots
 fastlane/test_output
 fastlane/readme.md
+# Vosk speech model (download with scripts/fetch-vosk-model.ps1)
+app/src/main/assets/model-en-us/
