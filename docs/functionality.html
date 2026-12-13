@@ -65,13 +65,25 @@
   .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;padding:16px;border-radius:10px;box-shadow:0 1px 3px #0002}
   .flow .n{background:var(--accent);color:#fff;padding:6px 12px;border-radius:16px;font-size:13px}
   .flow .ar{color:#999}
+  .lock{position:absolute;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;padding:56px 28px 0}
+  .lock .li{font-size:44px;color:var(--accent)}
+  .lock h4{margin:10px 0 4px;font-size:22px}.lock h4.err{color:var(--accent)}
+  .lock .sub{font-size:12px;color:#666;height:16px}
+  .dots{display:flex;gap:12px;margin:22px 0 18px;height:16px}
+  .dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--accent);display:block}
+  .dots i.f{background:var(--accent)}
+  .pad{display:grid;grid-template-columns:repeat(3,64px);gap:12px 22px;margin-top:4px}
+  .pad b{width:64px;height:64px;border-radius:50%;background:#f1f1f1;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:500}
+  .pad b.e{background:none}
+  .ubtn{align-self:stretch;margin-top:22px;background:var(--accent);color:#fff;text-align:center;padding:12px;border-radius:24px;font-weight:600}
+  .ubtn.off{background:#e3e3e3;color:#999}
   .swatch{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid #0003}
 </style>
 </head>
 <body>
 <header>
   <h1>Thoughts</h1>
-  <p>A private Android journal. Write text notes (optionally with a photo), star favourites, search them, schedule reminders with notification actions, and import old data. Every thought is encrypted at rest with a hardware-backed key, and the list is hidden behind biometric authentication. Built with Jetpack Compose for Android 16 (API 36).</p>
+  <p>A private Android journal. Write text notes (optionally with a photo), star favourites, search them, schedule reminders with notification actions, and import old data. Every thought is encrypted at rest with a hardware-backed key, and the whole app is behind your own PIN (with optional fingerprint unlock). Built with Jetpack Compose for Android 16 (API 36).</p>
 </header>
 <main>
 
@@ -79,7 +91,7 @@
 <div class="grid">
   <div class="box"><h3>Accounts</h3><ul><li>Email + password sign-up / login via Firebase Auth</li><li>Display name stored on profile</li><li>User record and FCM token written to Firebase Realtime DB, user cached in Room</li><li>Auto-skips login if a session already exists</li></ul></div>
   <div class="box"><h3>Thoughts</h3><ul><li>Create / edit / delete / copy</li><li>Optional photo via the system Photo Picker (one per thought, set on creation only)</li><li>Star toggle &amp; "Starred only" filter</li><li>Live search as you type</li><li>Links auto-detected (web / phone / map)</li></ul></div>
-  <div class="box"><h3>Privacy</h3><ul><li>AES-256/GCM, key in Android Keystore (<code>Thoughts_alias</code>)</li><li>IV + ciphertext stored as <code>iv:data</code> (Base64)</li><li>Cover + BiometricPrompt (biometric or device credential) on launch and after the app was in the background; cancel closes the app</li></ul></div>
+  <div class="box"><h3>Privacy</h3><ul><li>AES-256/GCM, key in Android Keystore (<code>Thoughts_alias</code>)</li><li>IV + ciphertext stored as <code>iv:data</code> (Base64)</li><li>Always PIN-locked: first launch forces <em>Create a PIN</em> then <em>Confirm your PIN</em> (4–8 digits, no lockouts); relocks whenever the app goes to the background</li><li>PIN stored only as a salted PBKDF2 hash; optional fingerprint (strong biometric only, no phone-lock fallback) via the menu</li><li>Voice capture (tile, shortcut, wake word) still works while locked because it only writes</li></ul></div>
   <div class="box"><h3>Reminders</h3><ul><li>Text + Material 3 date picker + 12-hour time picker</li><li>Asks for the notification permission</li><li>Scheduled with WorkManager one-time work</li><li>Notification with "Mark as done" / "Mark as missed"</li><li>List shows Pending / Done / Missed with colour</li></ul></div>
   <div class="box"><h3>Import / Export</h3><ul><li>Import a ZIP containing <code>thoughts.txt</code> (JSON) and picture files</li><li>Export writes a ZIP (<code>thoughts.txt</code> + <code>pictures/</code>) to a file you choose</li></ul></div>
 </div>
@@ -92,6 +104,7 @@
   <span class="ar">|</span><span class="n">Thoughts</span><span class="ar">→ FAB → bell →</span><span class="n">Add Reminder</span>
   <span class="ar">|</span><span class="n">Thoughts</span><span class="ar">→ tap card →</span><span class="n">Describe</span>
   <span class="ar">|</span><span class="n">Thoughts</span><span class="ar">→ menu →</span><span class="n">Reminders</span>
+  <span class="ar">|</span><span class="n">Thoughts</span><span class="ar">→ always behind →</span><span class="n">PIN lock</span><span class="ar">(Create → Confirm → Enter)</span>
 </div>
 <p style="font-size:13px;color:#555">Single <code>MainActivity</code> hosting a Navigation Compose <code>NavHost</code>; start destination is Login (popped off the back stack after success).</p>
 
@@ -172,9 +185,9 @@
   <div class="status"><span>9:41</span><span>▮▮▮</span></div>
   <div class="tb"><span class="t">Thoughts</span><span class="ic">🔍 <span style="color:#333">⋮</span></span></div>
   <div class="card"><div class="tx">Idea: weekend trip to the hills…</div><div class="row"><span class="star">☆</span><span>05-12-2026 08:02</span></div></div>
-  <div class="menu"><div>Starred Thoughts</div><div>Reminders</div><div>Import Data</div><div>Export Data</div></div>
+  <div class="menu"><div>Starred Thoughts</div><div>Reminders</div><div>Import Data</div><div>Export Data</div><div>Change PIN</div><div>Fingerprint unlock: Off</div></div>
 </div></div>
-<div class="cap"><b>Overflow menu</b>"Starred Thoughts" (toggles to "All Thoughts" and filters via Room), "Reminders" (opens Reminders list), "Import Data" (system file picker) and "Export Data" (save a ZIP). The search icon turns the title into a text field (hint "Search Thoughts"); the list filters live by case-insensitive text match, closing restores the full list.</div></div>
+<div class="cap"><b>Overflow menu</b>"Starred Thoughts" (toggles to "All Thoughts" and filters via Room), "Reminders" (opens Reminders list), "Import Data" (system file picker) and "Export Data" (save a ZIP), "Change PIN" (asks for the current PIN, then a new one twice) and "Fingerprint unlock: On/Off" (toggle; enabling asks for a fingerprint once to confirm). The search icon turns the title into a text field (hint "Search Thoughts"); the list filters live by case-insensitive text match, closing restores the full list.</div></div>
 
 <!-- Action mode -->
 <div class="spec"><div class="phone"><div class="scr">
@@ -186,14 +199,39 @@
 </div></div>
 <div class="cap"><b>Long-press action mode</b>Dark contextual top bar replacing the title with Delete (also removes the image file), Edit (opens Add Thought pre-filled; photo option hidden) and Copy (to clipboard). The selected card gets a translucent blue tint overlay.</div></div>
 
-<!-- Biometric -->
+<!-- PIN lock -->
 <div class="spec"><div class="phone"><div class="scr">
   <div class="status"><span>9:41</span><span>▮▮▮</span></div>
-  <div class="wall"></div>
-  <div style="position:absolute;inset:0;background:#0006;z-index:4"></div>
-  <div class="sheet"><div style="font-size:42px">☝️</div><div style="font-weight:700;margin:6px 0">Show Thoughts</div><div style="font-size:12px;color:#666">Touch the fingerprint sensor</div><div style="margin-top:16px;color:var(--accent);font-weight:600">Cancel</div></div>
+  <div class="lock"><div class="li">🔒</div><h4>Create a PIN</h4><div class="sub">Choose 4–8 digits</div>
+    <div class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></div>
+    <div class="pad"><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b><b>7</b><b>8</b><b>9</b><b class="e"></b><b>0</b><b>⌫</b></div>
+    <div class="ubtn off">Continue</div></div>
 </div></div>
-<div class="cap"><b>Biometric gate</b>On launch and whenever the app returns from the background, the list is covered and a BiometricPrompt titled "Show Thoughts" appears (biometric or device credential). Success removes the cover; cancel or failure finishes the activity. Moving between in-app screens does not re-prompt.</div></div>
+<div class="cap"><b>Lock – Create PIN</b>First launch of the Thoughts screen cannot be skipped. White full-screen lock with a lock icon, accent title, a row of dots that grows from 4 up to 8 as digits are typed (filled = entered), a 3×4 round numeric pad (the bottom-left key is blank unless fingerprint unlock is on) and a full-width accent button that stays grey until at least 4 digits are entered.</div></div>
+<div class="spec"><div class="phone"><div class="scr">
+  <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+  <div class="lock"><div class="li">🔒</div><h4>Confirm your PIN</h4><div class="sub">Enter the same PIN again</div>
+    <div class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></div>
+    <div class="pad"><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b><b>7</b><b>8</b><b>9</b><b class="e"></b><b>0</b><b>⌫</b></div>
+    <div class="ubtn">Save PIN</div></div>
+</div></div>
+<div class="cap"><b>Lock – Confirm PIN</b>Second step of setup. A mismatch shows the error state and returns to the first step. On success only a salted PBKDF2 hash is stored and the list opens.</div></div>
+<div class="spec"><div class="phone"><div class="scr">
+  <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+  <div class="lock"><div class="li">🔒</div><h4>Enter PIN</h4><div class="sub"></div>
+    <div class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></div>
+    <div class="pad"><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b><b>7</b><b>8</b><b>9</b><b>☝</b><b>0</b><b>⌫</b></div>
+    <div class="ubtn">Unlock</div></div>
+</div></div>
+<div class="cap"><b>Lock – Enter PIN</b>Shown on launch and every time the app returns from the background (relocks on stop). The fingerprint key appears only when fingerprint unlock is enabled; it prompts for a strong biometric with no phone-lock fallback and unlocks directly. Moving between in-app screens does not relock.</div></div>
+<div class="spec"><div class="phone"><div class="scr">
+  <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+  <div class="lock"><div class="li">🔒</div><h4 class="err">Wrong PIN, try again</h4><div class="sub">Not the PIN you set</div>
+    <div class="dots"><i></i><i></i><i></i><i></i></div>
+    <div class="pad"><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b><b>7</b><b>8</b><b>9</b><b>☝</b><b>0</b><b>⌫</b></div>
+    <div class="ubtn off">Unlock</div></div>
+</div></div>
+<div class="cap"><b>Lock – Wrong PIN</b>Wrong entry: the title turns accent-coloured and the dots clear. There are no lockouts or delays, so you can retry immediately.</div></div>
 
 <!-- Add Thought -->
 <div class="spec"><div class="phone"><div class="scr">
@@ -255,12 +293,14 @@
 <p style="font-size:13px;color:#555">Room database version 2 (schema exported), DAOs exposed as Flow; AndroidViewModels per feature (<code>ThoughtViewModel</code>, <code>ReminderViewModel</code>, <code>AuthViewModel</code>) exposing StateFlow.</p>
 
 <h2>6. Tech stack</h2>
-<div class="box">Kotlin 2.2, Jetpack Compose + Material 3, Navigation Compose, Room 2.8 (KSP), ViewModel + StateFlow + coroutines, WorkManager, Coil 3 (images), AndroidX Biometric, Firebase (Auth, Realtime Database, Cloud Messaging), Gson (import/export). Gradle 8.14 Kotlin DSL + version catalog, AGP 8.13; minSdk = targetSdk = compileSdk = 36.</div>
+<div class="box">Kotlin 2.2, Jetpack Compose + Material 3, Navigation Compose, Room 2.8 (KSP), ViewModel + StateFlow + coroutines, WorkManager, Coil 3 (images), AndroidX Biometric (fingerprint shortcut), PBKDF2 PIN hash, Firebase (Auth, Realtime Database, Cloud Messaging), Gson (import/export). Gradle 8.14 Kotlin DSL + version catalog, AGP 8.13; minSdk = targetSdk = compileSdk = 36.</div>
 
 <h2>7. Known gaps</h2>
 <div class="box"><ul>
 <li>Reminders cannot be edited or deleted from the list.</li>
 <li>A thought's photo cannot be changed after creation.</li>
+<li>The PIN gates the UI only; the Keystore encryption key is not derived from the PIN, so it does not protect against someone reading the phone's raw storage.</li>
+<li>A forgotten PIN can only be reset by clearing app data (which erases the thoughts).</li>
 </ul></div>
 
 </main>

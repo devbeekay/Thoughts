@@ -43,7 +43,9 @@ import com.beekay.thoughts.ui.theme.StarYellow
 import com.beekay.thoughts.ui.thoughts.ThoughtsTransfer
 import com.beekay.thoughts.util.ImageStore
 import com.beekay.thoughts.util.linkify
-import com.beekay.thoughts.util.rememberBiometricUnlock
+import com.beekay.thoughts.util.AppLock
+import com.beekay.thoughts.util.canUseFingerprint
+import com.beekay.thoughts.util.rememberAppUnlock
 import com.beekay.thoughts.voice.VoiceSettings
 import com.beekay.thoughts.voice.WakeWordService
 import com.beekay.thoughts.viewmodel.ThoughtViewModel
@@ -63,7 +65,9 @@ fun ThoughtsScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val unlocked = rememberBiometricUnlock()
+    val (unlocked, unlock) = rememberAppUnlock()
+    var changePin by remember { mutableStateOf(false) }
+    var fingerprintOn by remember { mutableStateOf(AppLock.isFingerprintEnabled(context)) }
 
     val thoughts by vm.thoughts.collectAsStateWithLifecycle()
     val onlyStarred by vm.onlyStarred.collectAsStateWithLifecycle()
@@ -254,6 +258,18 @@ fun ThoughtsScreen(
                                         onClick = { menuOpen = false; phraseDialog = true }
                                     )
                                     DropdownMenuItem(
+                                        text = { Text("Change PIN") },
+                                        onClick = { menuOpen = false; changePin = true }
+                                    )
+                                    if (canUseFingerprint(context)) DropdownMenuItem(
+                                        text = { Text(if (fingerprintOn) "Fingerprint unlock: On" else "Fingerprint unlock: Off") },
+                                        onClick = {
+                                            menuOpen = false
+                                            fingerprintOn = !fingerprintOn
+                                            AppLock.setFingerprintEnabled(context, fingerprintOn)
+                                        }
+                                    )
+                                    DropdownMenuItem(
                                         text = { Text("Import Data") },
                                         onClick = { menuOpen = false; importLauncher.launch(arrayOf("*/*")) }
                                     )
@@ -341,9 +357,11 @@ fun ThoughtsScreen(
             }
         }
 
-        // Opaque cover until the user authenticates.
+        // PIN lock: covers everything until unlocked; the first run (no PIN yet) forces setup.
         if (!unlocked) {
-            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
+            LockScreen(setup = !AppLock.isPinSet(context), onUnlocked = unlock)
+        } else if (changePin) {
+            LockScreen(setup = true, onUnlocked = { changePin = false }, onCancel = { changePin = false })
         }
     }
 }

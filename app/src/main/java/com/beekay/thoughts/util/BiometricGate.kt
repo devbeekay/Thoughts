@@ -5,12 +5,10 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
-import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -25,47 +23,32 @@ tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-/**
- * Returns true once the user has authenticated. The gate re-locks when the app goes to the
- * background (activity ON_STOP) and prompts again on the next resume. Cancelling or failing the
- * prompt finishes the activity. If the device has no screen lock / biometrics the gate stays open.
- */
+/** True when a strong biometric (fingerprint/face) is enrolled. */
+fun canUseFingerprint(context: Context) =
+    BiometricManager.from(context).canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
+
+/** Shows a biometric-only prompt (no phone-lock fallback); [onSuccess] runs on success. */
+fun promptFingerprint(activity: FragmentActivity, onSuccess: () -> Unit) {
+    val callback = object : BiometricPrompt.AuthenticationCallback() {
+        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onSuccess()
+    }
+    BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), callback).authenticate(
+        BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Unlock Thoughts")
+            .setNegativeButtonText("Use PIN")
+            .setAllowedAuthenticators(BIOMETRIC_STRONG)
+            .build()
+    )
+}
+
+/** Unlock state for the app PIN lock; re-locks whenever the activity stops (app backgrounded). */
 @Composable
-fun rememberBiometricUnlock(): Boolean {
+fun rememberAppUnlock(): Pair<Boolean, () -> Unit> {
     val context = LocalContext.current
-    val activity = context.findActivity() as? FragmentActivity ?: return true
+    val activity = context.findActivity() as? FragmentActivity
     var unlocked by rememberSaveable { mutableStateOf(false) }
-    var prompting by remember { mutableStateOf(false) }
-
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP, lifecycleOwner = activity) {
-        unlocked = false
-        prompting = false
+    if (activity != null) {
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP, lifecycleOwner = activity) { unlocked = false }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME, lifecycleOwner = activity) {
-        if (unlocked || prompting) return@LifecycleEventEffect
-        val authenticators = BIOMETRIC_STRONG or DEVICE_CREDENTIAL
-        if (BiometricManager.from(activity).canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
-            unlocked = true
-            return@LifecycleEventEffect
-        }
-        prompting = true
-        val callback = object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                prompting = false
-                activity.finish()
-            }
-
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                prompting = false
-                unlocked = true
-            }
-        }
-        BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), callback).authenticate(
-            BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Show Thoughts")
-                .setAllowedAuthenticators(authenticators)
-                .build()
-        )
-    }
-    return unlocked
+    return unlocked to { unlocked = true }
 }

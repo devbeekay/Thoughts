@@ -1,6 +1,6 @@
 # Thoughts
 
-A private Android journal app. Write text notes (optionally with a photo), star favourites, search them, schedule reminders, and keep everything encrypted and behind biometric authentication.
+A private Android journal app. Write text notes (optionally with a photo), star favourites, search them, schedule reminders, and keep everything encrypted and behind your own PIN.
 
 A visual walk-through of every screen (with layout mock-ups) lives in [docs/functionality.html](docs/functionality.html) — open it in a browser.
 
@@ -22,7 +22,10 @@ A visual walk-through of every screen (with layout mock-ups) lives in [docs/func
 
 ### Privacy and security
 - Thought text is encrypted with AES/GCM (128-bit tag). The key is generated inside the Android Keystore (alias `Thoughts_alias`); each entry stores `base64(iv):base64(ciphertext)`.
-- The thoughts screen is covered and a biometric / device-credential prompt ("Show Thoughts") is required on launch and again after the app has been in the background (relocks on stop, prompts on resume). Navigating between in-app screens does not re-prompt. Cancelling closes the app.
+- The app is always behind a PIN (4–8 digits): the first launch forces *Create a PIN* then *Confirm your PIN*, and it relocks whenever the app goes to the background. There are no lockouts. The PIN is stored only as a salted PBKDF2 hash.
+- Optional fingerprint unlock (strong biometric only, no phone-lock fallback) is toggled from the overflow menu ("Fingerprint unlock: On/Off"); "Change PIN" is also in the menu.
+- The PIN gates the UI only; the Keystore key is not derived from it. A forgotten PIN can only be reset by clearing app data (which erases the thoughts).
+- Voice capture (tile, shortcut, wake word) still works while locked because it only writes thoughts.
 
 ### Reminders
 - Add a reminder with text, date (Material 3 date picker) and time (Material 3 time picker, 12-hour with correct AM/PM).
@@ -41,7 +44,7 @@ A visual walk-through of every screen (with layout mock-ups) lives in [docs/func
 | --- | --- |
 | Login | Start destination; email/password, link to sign-up, auto-login |
 | Sign Up | Name, email, password |
-| Thoughts | Home list, search, overflow menu, FABs (add thought / add reminder), biometric gate |
+| Thoughts | Home list, search, overflow menu, FABs (add thought / add reminder), PIN lock |
 | Add / Edit Thought | Multiline text, optional photo, save |
 | Describe Thought | Read-only view with links and image |
 | Reminders | List of all reminders with status colours |
@@ -85,7 +88,7 @@ app/src/main/java/com/beekay/thoughts/
 ├── ui/theme/                Compose theme (colours, typography)
 ├── ui/screens/              Login, SignUp, Thoughts, AddThought, DescribeThought, Reminders, AddReminder
 ├── ui/thoughts/             Zip import / export
-├── ui/auth/ util/           Firebase helpers, encryption, image store, linkify, biometric gate
+├── ui/auth/ util/           Firebase helpers, encryption, image store, linkify, PIN lock (AppLock)
 └── viewmodel/               AndroidViewModels exposing StateFlow
 ```
 
