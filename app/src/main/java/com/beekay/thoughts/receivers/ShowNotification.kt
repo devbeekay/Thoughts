@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.media.AudioAttributes
 import android.os.Build
 import android.provider.Settings
@@ -38,28 +39,35 @@ class ShowNotification(private val appContext: Context, private val workerParame
 
         val nId = Random().nextInt()
 
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT
+        val tag = workerParameters.inputData.getString("tag")
+
         val doneIntent = Intent(appContext, NotificationReceiver::class.java)
         doneIntent.action = "Mark as done"
-        doneIntent.putExtra("tag", workerParameters.inputData.getString("tag"))
+        doneIntent.putExtra("tag", tag)
         doneIntent.putExtra("id", nId)
-        val donePendingIntent = PendingIntent.getBroadcast(appContext, 1,
-                doneIntent, PendingIntent.FLAG_ONE_SHOT)
-
+        val donePendingIntent = PendingIntent.getBroadcast(appContext, nId * 2, doneIntent, flags)
 
         val missedIntent = Intent(appContext, NotificationReceiver::class.java)
         missedIntent.action = "Mark as missed"
-        missedIntent.putExtra("tag", workerParameters.inputData.getString("tag"))
+        missedIntent.putExtra("tag", tag)
         missedIntent.putExtra("id", nId)
-        val missedPendingIntent = PendingIntent.getBroadcast(appContext, 1,
-                missedIntent, PendingIntent.FLAG_ONE_SHOT)
+        val missedPendingIntent = PendingIntent.getBroadcast(appContext, nId * 2 + 1, missedIntent, flags)
+
+        val doneAction = Notification.Action.Builder(
+            Icon.createWithResource(appContext, R.drawable.ic_done), "Mark as done", donePendingIntent
+        ).build()
+        val missedAction = Notification.Action.Builder(
+            Icon.createWithResource(appContext, R.drawable.ic_not_done), "Mark as missed", missedPendingIntent
+        ).build()
 
         builder.setSmallIcon(R.drawable.ic_remider)
                 .setOngoing(false)
                 .setAutoCancel(true)
                 .setContentTitle("Reminder")
                 .setContentText(content)
-                .addAction(R.drawable.ic_done, "Mark as done", donePendingIntent)
-                .addAction(R.drawable.ic_not_done, "Mark as missed", missedPendingIntent)
+                .addAction(doneAction)
+                .addAction(missedAction)
         nManager.notify(nId, builder.build())
         return Result.success()
 

@@ -16,7 +16,7 @@ import com.beekay.thoughts.model.User
 /**
  * Created by Krishna by 15-11-2020
  */
-@Database(entities = [Thought::class, Reminder::class, User::class],
+@Database(entities = [Thought::class, Reminder::class, User::class], exportSchema = true,
 version = 2)
 abstract class ThoughtDB: RoomDatabase() {
 

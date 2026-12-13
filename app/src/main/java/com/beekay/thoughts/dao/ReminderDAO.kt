@@ -1,6 +1,6 @@
 package com.beekay.thoughts.dao
 
-import androidx.lifecycle.LiveData
+import kotlinx.coroutines.flow.Flow
 import androidx.room.*
 import com.beekay.thoughts.model.Reminder
 
@@ -11,13 +11,13 @@ import com.beekay.thoughts.model.Reminder
 interface ReminderDAO {
 
     @Query("SELECT * FROM reminder ORDER BY date_when DESC")
-    fun getAllReminders(): LiveData<List<Reminder>>
+    fun getAllReminders(): Flow<List<Reminder>>
 
     @Insert(entity = Reminder::class, onConflict = OnConflictStrategy.REPLACE)
-    fun insertReminder(reminder: Reminder)
+    suspend fun insertReminder(reminder: Reminder)
 
     @Delete(entity = Reminder::class)
-    fun deleteReminder(reminder: Reminder)
+    suspend fun deleteReminder(reminder: Reminder)
 
     @Query("UPDATE reminder SET status = :i WHERE tag = :tag")
     suspend fun markReminder(tag: String, i: Int)

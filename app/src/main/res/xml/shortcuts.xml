@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="voice_capture"
+        android:enabled="true"
+        android:icon="@drawable/ic_mic"
+        android:shortcutShortLabel="@string/voice_capture_short"
+        android:shortcutLongLabel="@string/voice_capture_long">
+        <intent
+            android:action="com.beekay.thoughts.ACTION_VOICE_CAPTURE"
+            android:targetClass="com.beekay.thoughts.MainActivity"
+            android:targetPackage="com.beekay.thoughts" />
+    </shortcut>
+</shortcuts>

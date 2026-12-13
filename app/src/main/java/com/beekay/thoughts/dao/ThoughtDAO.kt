@@ -1,6 +1,6 @@
 package com.beekay.thoughts.dao
 
-import androidx.lifecycle.LiveData
+import kotlinx.coroutines.flow.Flow
 import androidx.room.*
 import com.beekay.thoughts.model.Thought
 
@@ -11,10 +11,10 @@ import com.beekay.thoughts.model.Thought
 interface ThoughtDAO {
 
     @Query("SELECT * FROM thought ORDER BY tid desc")
-    fun getAllThoughts(): LiveData<List<Thought>>
+    fun getAllThoughts(): Flow<List<Thought>>
 
     @Query("SELECT * FROM thought WHERE starred='1' ORDER BY tid desc")
-    fun getStarredThoughts(): LiveData<List<Thought>>
+    fun getStarredThoughts(): Flow<List<Thought>>
 
     @Insert(entity = Thought::class, onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertThought(thought: Thought)
