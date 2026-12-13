@@ -46,6 +46,7 @@ class WakeWordService : Service() {
     private var loop: Job? = null
     private var dictation: DictationSession? = null
     @Volatile private var paused = false
+    private var once = false
     private lateinit var audioManager: AudioManager
     private var focusRequest: AudioFocusRequest? = null
 
@@ -62,6 +63,7 @@ class WakeWordService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        once = intent?.getBooleanExtra(EXTRA_ONCE, false) == true
         startInForeground()
         if (loop == null) {
             _running.value = true
@@ -95,8 +97,8 @@ class WakeWordService : Service() {
         val phrase = VoiceSettings.wakePhrase(this)
         val n: Notification = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_note_add)
-            .setContentTitle("Listening for \"$phrase\"")
-            .setContentText("Say it, then dictate your thought")
+            .setContentTitle(if (once) "Listening for your thought" else "Listening for \"$phrase\"")
+            .setContentText(if (once) "Speak now; it stops after a pause" else "Say it, then dictate your thought")
             .setOngoing(true)
             .setContentIntent(open)
             .addAction(R.drawable.ic_close, "Stop", stop)
@@ -125,6 +127,20 @@ class WakeWordService : Service() {
             VoiceModel.get(this)
         } catch (e: Exception) {
             fail("Speech model failed to load: ${e.message}")
+            return
+        }
+        if (once) {
+            // Manual trigger: no wake word, one dictation, then stop (zero idle battery).
+            beep(ToneGenerator.TONE_PROP_BEEP)
+            vibrate()
+            val text = dictate(model)
+            if (!text.isNullOrBlank()) {
+                save(text)
+                beep(ToneGenerator.TONE_PROP_ACK)
+            } else {
+                beep(ToneGenerator.TONE_PROP_NACK)
+            }
+            stopSelf()
             return
         }
         val phrase = VoiceSettings.wakePhrase(this)
@@ -238,6 +254,7 @@ class WakeWordService : Service() {
         private const val TAG = "WakeWordService"
         private const val CHANNEL = "voice"
         private const val NOTIF_ID = 4242
+        private const val EXTRA_ONCE = "once"
         private const val ACTION_STOP = "com.beekay.thoughts.voice.STOP"
         private val FORMAT = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")
 
@@ -248,6 +265,13 @@ class WakeWordService : Service() {
         fun start(context: Context) {
             VoiceSettings.setEnabled(context, true)
             context.startForegroundService(Intent(context, WakeWordService::class.java))
+        }
+
+        /** Manual trigger: capture a single thought, then stop. Not persisted as "always listening". */
+        fun captureOnce(context: Context) {
+            context.startForegroundService(
+                Intent(context, WakeWordService::class.java).putExtra(EXTRA_ONCE, true)
+            )
         }
 
         fun stop(context: Context) {

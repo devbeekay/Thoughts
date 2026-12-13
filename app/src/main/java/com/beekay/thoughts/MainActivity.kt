@@ -61,7 +61,7 @@ class MainActivity : AppCompatActivity() {
     private fun handleVoiceIntent(intent: Intent?) {
         if (intent?.action != ACTION_VOICE_CAPTURE) return
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            WakeWordService.start(this)
+            WakeWordService.captureOnce(this)
         } else {
             Toast.makeText(this, "Grant microphone permission (Thoughts menu > Voice capture) first", Toast.LENGTH_LONG).show()
         }
@@ -75,6 +75,8 @@ fun AppNav() {
     val auth: AuthViewModel = viewModel()
     val thoughts: ThoughtViewModel = viewModel()
     val reminders: ReminderViewModel = viewModel()
+
+    com.beekay.thoughts.voice.ModelDownloadDialog()
 
     NavHost(nav, startDestination = Routes.LOGIN) {
         composable(Routes.LOGIN) {

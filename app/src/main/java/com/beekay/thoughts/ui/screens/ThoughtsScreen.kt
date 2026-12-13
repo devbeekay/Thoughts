@@ -246,7 +246,7 @@ fun ThoughtsScreen(
                                         onClick = { menuOpen = false; onReminders() }
                                     )
                                     DropdownMenuItem(
-                                        text = { Text(if (voiceRunning) "Stop voice capture" else "Voice capture") },
+                                        text = { Text(if (voiceRunning) "Stop voice capture" else "Always listen for wake phrase") },
                                         onClick = { menuOpen = false; toggleVoiceCapture() }
                                     )
                                     DropdownMenuItem(

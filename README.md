@@ -59,6 +59,15 @@ Navigation is a single `NavHost` (Navigation Compose) inside `MainActivity`; Vie
 
 Visual design: Jetpack Compose with a Material 3 theme (light/dark), white primary, accent `#D81B60`, Roboto SemiBold, centred 25sp top-bar title, card-based lists, accent-coloured error snackbars, and a dimmed spinner overlay during network calls.
 
+## Voice capture (offline)
+
+- Mic button on Add Thought dictates into the text field.
+- **Manual (default, zero idle battery):** tap the Quick Settings tile (or the launcher shortcut), speak your thought, and it saves after ~2 s of silence or "that's it", then stops by itself.
+- **Always listening (optional):** "Always listen for wake phrase" in the Thoughts menu keeps a foreground service listening for a wake phrase (default "hey thoughts", editable), then dictates and saves, and goes back to listening.
+- Uses Vosk, fully on-device: no Google services, no LLM, audio is never stored or sent.
+- The ~40 MB speech model is downloaded automatically the first time you use voice (SHA-256 verified, progress dialog); nothing to set up. Needs a connection for that one download only.
+- Android 16 forbids starting a microphone service at boot, so tap the tile / menu item once after a restart.
+
 ## Data model (Room, version 2)
 
 - `thought` — `tid`, `thought_text` (encrypted), `createdon`, `updatedon`, `img_src`, `starred`

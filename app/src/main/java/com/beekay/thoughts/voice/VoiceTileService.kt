@@ -17,7 +17,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
-/** Quick Settings tile that starts / stops always-listening voice capture. */
+/** Quick Settings tile: tap to capture one thought by voice (stops by itself); tap again to cancel. */
 class VoiceTileService : TileService() {
 
     private var scope: CoroutineScope? = null
@@ -46,7 +46,7 @@ class VoiceTileService : TileService() {
         val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
         if (granted) {
-            WakeWordService.start(this)
+            WakeWordService.captureOnce(this)
         } else {
             // Need a visible UI to ask for the permission.
             val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
