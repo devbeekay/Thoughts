@@ -1,27 +1,21 @@
 package com.beekay.thoughts.viewmodel
 
-import androidx.lifecycle.ViewModel
-import com.beekay.thoughts.dao.ReminderDAO
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.beekay.thoughts.db.ThoughtDB
 import com.beekay.thoughts.model.Reminder
-import com.beekay.thoughts.model.Thought
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/**
- * Created by Krishna by 16-11-2020
- */
-class ReminderViewModel(private val reminderDAO: ReminderDAO): ViewModel() {
+class ReminderViewModel(app: Application) : AndroidViewModel(app) {
+    private val dao = ThoughtDB.getDatabase(app).reminderDAO
 
-    val reminders = reminderDAO.getAllReminders()
+    val reminders: StateFlow<List<Reminder>> = dao.getAllReminders()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun insertThought(reminder: Reminder) {
-        GlobalScope.launch {
-            reminderDAO.insertReminder(reminder)
-        }
-    }
-
-    fun deleteThought(reminder: Reminder) {
-        reminderDAO.deleteReminder(reminder)
-    }
-
+    fun insertReminder(reminder: Reminder) { viewModelScope.launch { dao.insertReminder(reminder) } }
+    fun deleteReminder(reminder: Reminder) { viewModelScope.launch { dao.deleteReminder(reminder) } }
 }

@@ -67,3 +67,6 @@ fastlane/Preview.html
 fastlane/screenshots
 fastlane/test_output
 fastlane/readme.md
+
+# Speech model is downloaded at runtime; never commit it
+app/src/main/assets/model-en-us/
